@@ -44,7 +44,13 @@ export default function OrderConfirmationEmail({
   deliveryAddress,
   estimatedTime,
 }: OrderConfirmationEmailProps) {
-  const baseUrl = process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "https://vishvaindianfoods.com";
+  // Stable public URL for the tracking link. VERCEL_URL is a per-deployment
+  // address that keeps serving old builds, so it must not be used here.
+  const baseUrl = (
+    process.env.SITE_URL ||
+    (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "") ||
+    "https://vishvaindianfoods.com"
+  ).replace(/\/$/, "");
 
   return (
     <Html>
