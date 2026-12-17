@@ -34,7 +34,7 @@ const priceOf = (name: string) => MENU_ITEMS.find((m) => m.name === name)?.price
 const STEPS = [
   { n: "01", title: "Pick your dishes", body: "Browse 40+ vegetarian dishes and build your order — mild to fiery, with Jain and vegan options.", icon: Soup },
   { n: "02", title: "We cook to order", body: "Nothing sits in a warmer. Spices are ground fresh and every curry is simmered once you order.", icon: Flame },
-  { n: "03", title: "Pickup or delivery", body: "Grab it from our Ashburn kitchen, or have it couriered to your door, hot and fresh.", icon: MapPin },
+  { n: "03", title: "Easy pickup", body: "Grab it fresh from our Ashburn kitchen, hot and ready.", icon: MapPin },
 ];
 
 const ease = [0.22, 1, 0.36, 1] as const;
@@ -90,7 +90,7 @@ export default function Home() {
             >
               A one-person home kitchen in Ashburn. Spices ground fresh the morning
               we cook, curries simmered to order — never batch-made, never frozen.
-              Just pickup or delivery, the way real home food should taste.
+              Just easy pickup, the way real home food should taste.
             </motion.p>
 
             <motion.div
@@ -322,7 +322,7 @@ export default function Home() {
             </h2>
             <p className="text-[#FBF3E3]/85 text-lg md:text-xl leading-relaxed mb-9 max-w-xl mx-auto">
               Real vegetarian Indian food, cooked to order in a home kitchen and sent
-              straight to your table. Pickup or delivery across Ashburn.
+              straight to your table. Fresh pickup in Ashburn.
             </p>
             <div className="flex flex-wrap items-center justify-center gap-4">
               <Link href="/menu" className="btn btn-turmeric">

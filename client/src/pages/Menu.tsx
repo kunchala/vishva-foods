@@ -102,7 +102,7 @@ export default function MenuPage() {
             <h1 className="display-lg text-[#1F140D] text-[clamp(2.4rem,5vw,3.7rem)]">The full menu</h1>
             <p className="text-[#1F140D]/62 mt-3 text-base md:text-lg max-w-xl leading-relaxed">
               Forty-plus dishes, spices ground fresh and everything cooked to order.
-              Pick a category, build your bag, and check out for pickup or delivery.
+              Pick a category, build your bag, and check out for pickup.
             </p>
           </motion.div>
         </div>
