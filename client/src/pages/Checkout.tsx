@@ -1,12 +1,13 @@
 // =============================================================
 // VISHVA FOODS — Checkout (PICKUP ONLY)
 // Contact details → real Stripe Payment Element (card/Apple/Google
-// Pay). Order is created server-side (service role) so guest
-// checkout works under RLS. Delivery is disabled site-wide; every
-// order is pickup from the Ashburn kitchen.
+// Pay). The browser sends only dish ids + quantities; the server
+// prices the order from the database and charges that amount.
+// If prices or availability changed, the server says so and the
+// cart fixes itself (removeMany / syncPrices) before retrying.
 // =============================================================
 import { useState } from "react";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 import { ArrowLeft, MapPin, Clock, AlertCircle } from "lucide-react";
 import { Elements } from "@stripe/react-stripe-js";
 import { useCart } from "@/contexts/CartContext";
@@ -19,7 +20,8 @@ interface ContactForm {
 }
 
 export default function CheckoutPage() {
-  const { items, subtotal, tax, total, itemCount } = useCart();
+  const { items, subtotal, tax, total, itemCount, removeMany, syncPrices } = useCart();
+  const [, navigate] = useLocation();
 
   const [form, setForm] = useState<ContactForm>({ name: "", email: "", phone: "" });
   const [preparing, setPreparing] = useState(false);
@@ -27,6 +29,7 @@ export default function CheckoutPage() {
   // Phase 2 state
   const [clientSecret, setClientSecret] = useState<string | null>(null);
   const [orderId, setOrderId] = useState<string | null>(null);
+  const [payAmount, setPayAmount] = useState<number | null>(null); // server-confirmed total
 
   if (items.length === 0 && !clientSecret) {
     return (
@@ -60,27 +63,36 @@ export default function CheckoutPage() {
           customer_name: form.name,
           customer_email: form.email,
           customer_phone: form.phone,
-          items: items.map((ci) => ({
-            id: ci.item.id, name: ci.item.name, price: ci.item.price, qty: ci.qty,
-          })),
-          subtotal, tax, delivery_fee: 0, total,
+          items: items.map((ci) => ({ id: ci.item.id, qty: ci.qty })),
+          client_total: total, // only used to detect price changes — never charged
           fulfillment_type: "pickup",
-          delivery_address: null,
         }),
       });
-      const orderData = await orderRes.json();
-      if (!orderRes.ok) throw new Error(orderData.error || "Couldn't create order");
+      const orderData = await orderRes.json().catch(() => ({}));
+      if (!orderRes.ok) {
+        // Self-heal the cart, then let the customer review the new total.
+        if (Array.isArray(orderData.removeIds) && orderData.removeIds.length) removeMany(orderData.removeIds);
+        if (orderData.prices && typeof orderData.prices === "object") syncPrices(orderData.prices);
+        throw new Error(orderData.error || "Couldn't create your order");
+      }
 
-      // 2) Create the PaymentIntent for that order.
+      // 2) Create (or reuse) the PaymentIntent. Amount is set by the server from the order.
       const piRes = await fetch("/api/stripe/create-payment-intent", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ amount: total, email: form.email, name: form.name, orderId: orderData.orderId }),
+        body: JSON.stringify({ orderId: orderData.orderId }),
       });
-      const piData = await piRes.json();
-      if (!piRes.ok) throw new Error(piData.error || "Couldn't start payment");
+      const piData = await piRes.json().catch(() => ({}));
+      if (!piRes.ok) {
+        if (piData.code === "ALREADY_PAID") {
+          navigate(`/confirm/${orderData.orderId}`);
+          return;
+        }
+        throw new Error(piData.error || "Couldn't start payment");
+      }
 
       setOrderId(orderData.orderId);
+      setPayAmount(typeof piData.amount === "number" ? piData.amount : Number(orderData.order?.total ?? total));
       setClientSecret(piData.clientSecret);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Something went wrong");
@@ -148,7 +160,7 @@ export default function CheckoutPage() {
                     appearance: { theme: "stripe", variables: { colorPrimary: "#7B2D2D" } },
                   }}
                 >
-                  <PaymentForm orderId={orderId!} amount={total} email={form.email} />
+                  <PaymentForm orderId={orderId!} amount={payAmount ?? total} email={form.email} />
                 </Elements>
               ) : !stripeConfigured ? (
                 <div className="flex items-start gap-2.5 bg-[#FEF6E8] rounded-lg p-4 border border-dashed border-[#D4A017]/40">
@@ -196,7 +208,7 @@ export default function CheckoutPage() {
                   <Clock className="w-3 h-3" /> Ready in 25–35 min · Free pickup
                 </div>
                 <div className="flex justify-between font-bold text-[#1A0A00] text-base pt-2 border-t border-[#D4A017]/15">
-                  <span>Total</span><span>${total.toFixed(2)}</span>
+                  <span>Total</span><span>${(payAmount ?? total).toFixed(2)}</span>
                 </div>
               </div>
               {!showPayment && (
