@@ -13,7 +13,7 @@ interface CartDrawerProps {
 }
 
 export default function CartDrawer({ open, onClose }: CartDrawerProps) {
-  const { items, setQty, removeItem, subtotal, tax, total, deliveryFee, fulfillment, itemCount } = useCart();
+  const { items, setQty, removeItem, subtotal, tax, total, itemCount } = useCart();
 
   // Close on Escape
   useEffect(() => {
@@ -149,12 +149,6 @@ export default function CartDrawer({ open, onClose }: CartDrawerProps) {
                 <span>Tax (8.5%)</span>
                 <span>${tax.toFixed(2)}</span>
               </div>
-              {fulfillment === "delivery" && deliveryFee > 0 && (
-                <div className="flex justify-between text-[#1A0A00]/70">
-                  <span>Delivery fee</span>
-                  <span>${deliveryFee.toFixed(2)}</span>
-                </div>
-              )}
               <div className="flex justify-between font-bold text-[#1A0A00] text-base pt-1 border-t border-[#D4A017]/20">
                 <span>Total</span>
                 <span>${total.toFixed(2)}</span>
@@ -168,7 +162,7 @@ export default function CartDrawer({ open, onClose }: CartDrawerProps) {
               Proceed to Checkout
             </Link>
             <p className="text-xs text-center text-[#1A0A00]/40">
-              {fulfillment === "pickup" ? "Pickup · Ready in 25–35 min" : "Delivery · Address at checkout"}
+              Pickup only · Ready in 25–35 min
             </p>
           </div>
         )}
