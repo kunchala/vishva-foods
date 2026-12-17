@@ -10,7 +10,7 @@ export default function Footer() {
   return (
     <footer>
       {/* Closing ribbon ties back to the hero motif */}
-      <SpiceRibbon items={["Made to order", "Freshly ground", "100% vegetarian", "Pickup or delivery", "Ashburn VA"]} variant="turmeric" />
+      <SpiceRibbon items={["Made to order", "Freshly ground", "100% vegetarian", "Easy pickup", "Ashburn VA"]} variant="turmeric" />
 
       <div className="grain relative bg-[#1A0D07] text-[#FEF6E8] overflow-hidden">
         <div className="container relative z-10 py-16">
@@ -70,7 +70,7 @@ export default function Footer() {
               <ul className="space-y-3 text-sm">
                 <li className="flex items-start gap-2.5 text-[#FEF6E8]/60">
                   <MapPin className="w-4 h-4 mt-0.5 text-[#D4A017] shrink-0" />
-                  <span>Serving Ashburn, VA · Pickup or delivery only</span>
+                  <span>Serving Ashburn, VA · Pickup only</span>
                 </li>
                 <li className="flex items-center gap-2.5 text-[#FEF6E8]/60">
                   <Phone className="w-4 h-4 text-[#D4A017] shrink-0" />
