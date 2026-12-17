@@ -26,14 +26,25 @@ interface OrderRow {
   created_at: string;
 }
 
-const STATUS_OPTIONS = ["received", "preparing", "out_for_delivery", "delivered", "cancelled"];
+// Pickup-only flow. "delivered" is the stored value for "picked up".
+const STATUS_OPTIONS = ["received", "preparing", "ready", "delivered", "cancelled"];
+const STATUS_LABELS: Record<string, string> = {
+  received: "received",
+  preparing: "preparing",
+  ready: "ready for pickup",
+  delivered: "picked up",
+  cancelled: "cancelled",
+  out_for_delivery: "ready for pickup", // legacy value
+};
 const STATUS_COLORS: Record<string, string> = {
   received: "bg-blue-100 text-blue-700",
   preparing: "bg-[#D4A017]/20 text-[#B45309]",
+  ready: "bg-purple-100 text-purple-700",
   out_for_delivery: "bg-purple-100 text-purple-700",
   delivered: "bg-[#2E6B3E]/15 text-[#2E6B3E]",
   cancelled: "bg-red-100 text-red-700",
 };
+const statusLabel = (s: string) => STATUS_LABELS[s] ?? s.replace(/_/g, " ");
 
 type AdminTab = "orders" | "menu" | "summary";
 const TOKEN_KEY = "vishva_admin_token";
@@ -107,9 +118,12 @@ export default function AdminPage() {
         headers: { "Content-Type": "application/json", "x-admin-token": token },
         body: JSON.stringify({ status }),
       });
-      if (!res.ok) throw new Error();
-    } catch {
-      toast.error("Couldn't update status");
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.error || "Couldn't update status");
+      }
+    } catch (err) {
+      toast.error(err instanceof Error && err.message ? err.message : "Couldn't update status");
       loadOrders();
     }
   };
@@ -124,9 +138,12 @@ export default function AdminPage() {
         headers: { "Content-Type": "application/json", "x-admin-token": token },
         body: JSON.stringify({ available: next }),
       });
-      if (!res.ok) throw new Error();
-    } catch {
-      toast.error("Couldn't update item");
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.error || "Couldn't update item");
+      }
+    } catch (err) {
+      toast.error(err instanceof Error && err.message ? err.message : "Couldn't update item");
       loadMenu();
     }
   };
@@ -215,7 +232,7 @@ export default function AdminPage() {
                       <div>
                         <div className="flex items-center gap-2 mb-1 flex-wrap">
                           <span className="font-mono text-sm font-bold text-[#7B2D2D]">VF-{order.id.slice(0, 8).toUpperCase()}</span>
-                          <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${STATUS_COLORS[order.status] || ""}`}>{order.status.replace("_", " ")}</span>
+                          <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${STATUS_COLORS[order.status] || ""}`}>{statusLabel(order.status)}</span>
                           <span className={`text-xs px-2 py-0.5 rounded-full ${order.fulfillment_type === "pickup" ? "bg-[#FEF6E8] text-[#B45309]" : "bg-purple-50 text-purple-600"}`}>{order.fulfillment_type}</span>
                           {!order.paid && <span className="text-xs px-2 py-0.5 rounded-full bg-red-50 text-red-600">unpaid</span>}
                         </div>
@@ -232,9 +249,9 @@ export default function AdminPage() {
                         <p className="text-xs text-[#1A0A00]/40 mb-3">
                           {new Date(order.created_at).toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" })}
                         </p>
-                        <select value={order.status} onChange={(e) => updateOrderStatus(order.id, e.target.value)}
+                        <select value={order.status === "out_for_delivery" ? "ready" : order.status} onChange={(e) => updateOrderStatus(order.id, e.target.value)}
                           className="text-xs border border-[#1A0A00]/20 rounded-lg px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-[#7B2D2D]/30">
-                          {STATUS_OPTIONS.map((s) => <option key={s} value={s}>{s.replace("_", " ")}</option>)}
+                          {STATUS_OPTIONS.map((s) => <option key={s} value={s}>{statusLabel(s)}</option>)}
                         </select>
                       </div>
                     </div>
@@ -283,7 +300,7 @@ export default function AdminPage() {
           {tab === "summary" && (
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="grid grid-cols-1 sm:grid-cols-2 gap-5">
               {[
-                { label: "Orders", value: todayOrders.toString(), icon: <ShoppingBag className="w-6 h-6" />, color: "text-[#7B2D2D]" },
+                { label: "Paid orders", value: todayOrders.toString(), icon: <ShoppingBag className="w-6 h-6" />, color: "text-[#7B2D2D]" },
                 { label: "Paid revenue", value: `$${todayRevenue.toFixed(2)}`, icon: <TrendingUp className="w-6 h-6" />, color: "text-[#2E6B3E]" },
                 { label: "Avg paid order", value: paidOrders.length > 0 ? `$${(todayRevenue / paidOrders.length).toFixed(2)}` : "—", icon: <LayoutDashboard className="w-6 h-6" />, color: "text-[#D4A017]" },
                 { label: "Active menu items", value: menuItems.filter((i) => i.available).length.toString(), icon: <UtensilsCrossed className="w-6 h-6" />, color: "text-[#6B3FA0]" },
